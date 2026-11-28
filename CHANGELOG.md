@@ -1,5 +1,10 @@
 # WiiUNX2 changelog
 
+## Unreleased
+
+- Capitalize the launch option as **System Splash** and compact the Options
+  help text so the full control list fits within the modal's line limit.
+
 ## 0.8.2-test.1 - Tester prerelease
 
 - Add a persistent choice between system-managed presentation and direct

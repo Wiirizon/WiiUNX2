@@ -12,7 +12,7 @@ enum class LaunchPresentation {SystemSplash,Direct};
 enum class LaunchPreferenceLoadResult {Loaded,Missing,RecoveredBackup,Invalid,IoError};
 
 inline const char *launchPresentationLabel(LaunchPresentation presentation) {
-    return presentation==LaunchPresentation::SystemSplash?"System splash":"Direct";
+    return presentation==LaunchPresentation::SystemSplash?"System Splash":"Direct";
 }
 
 inline bool parseLaunchPresentation(const char *text,size_t size,LaunchPresentation &out) {

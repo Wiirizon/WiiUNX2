@@ -185,7 +185,7 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
         DEBUG_FUNCTION_LINE("Launch presentation preference recovered from backup");
     else if(preferenceResult==nx::LaunchPreferenceLoadResult::Invalid||
             preferenceResult==nx::LaunchPreferenceLoadResult::IoError)
-        DEBUG_FUNCTION_LINE("Launch presentation preference could not be read; using system splash");
+        DEBUG_FUNCTION_LINE("Launch presentation preference could not be read; using System Splash");
     title.setMaxWidth(1070,GuiText::DOTTED);
     message.setMaxWidth(840,GuiText::WRAP);
     profileName.setAlignment(ALIGN_LEFT | ALIGN_MIDDLE);
@@ -219,7 +219,7 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
     addPrompt(modalPrompts,"nxButtonB.png","Back");addPrompt(modalPrompts,"nxButtonA.png","OK");
     addPrompt(optionsPrompts,"nxButtonB.png","Back");
     addPrompt(optionsPrompts,"nxButtonA.png","Check updates");
-    addPrompt(optionsPrompts,"nxButtonX.png","Launch: System splash");
+    addPrompt(optionsPrompts,"nxButtonX.png","Toggle splash");
     addPrompt(searchPrompts,"nxButtonDpad.png","Choose key");addPrompt(searchPrompts,"nxButtonX.png","Erase");
     addPrompt(searchPrompts,"nxButtonPlus.png","Done");addPrompt(searchPrompts,"nxButtonB.png","Back");addPrompt(searchPrompts,"nxButtonA.png","Type");
     addPrompt(accountPrompts,"nxButtonL.png","Previous users");addPrompt(accountPrompts,"nxButtonR.png","Next users");
@@ -1143,15 +1143,15 @@ void MainWindow::showOptions() {
         showMessage(selectedTile().name+"\n\nTitle ID: "+id+"\n"+selectedTile().path);
     } else {
         showActionMessage("WiiUNX2 "+std::string(WIIUNX2_VERSION)+
-                          "\n\nINSTALLED GAME LAUNCH\nPresentation: "+nx::launchPresentationLabel(launchPresentation)+
-                          "\nSystem splash uses the system-managed title launch; Direct skips that presentation.\n"
-                          "This setting affects regular installed Wii U titles only.\n\n"
-                          "CONTROLS\nMove: D-pad / left stick\nSelect / open: A    Back: B\n"
-                          "Skip 4 titles: L / R\nAccounts: X    Search: Y\nSort: -    Options: +\n"
-                          "Touch: Select once; tap again to open",
+                          "\n\nLaunch: "+nx::launchPresentationLabel(launchPresentation)+
+                          "\nSystem Splash is system-managed; Direct skips it.\n"
+                          "Installed Wii U titles only.\n\n"
+                          "CONTROLS\n"
+                          "Move: D-pad/stick | Select: A | Back: B\n"
+                          "Skip 4: L/R | Accounts: X | Search: Y\n"
+                          "Sort: - | Options: + | Touch: select once, again to open",
                           "Check updates",ModalAction::CheckUpdate);
         optionsOpen=true;
-        optionsPrompts[2].caption->setText((std::string("Launch: ")+nx::launchPresentationLabel(launchPresentation)).c_str());
         message.setFontSize(20);
     }
 }

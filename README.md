@@ -68,7 +68,7 @@ enable the opt-in debug log; it reports SD-scan phases and numeric traversal
 counters without logging app names or paths.
 
 Global Options also lets you choose the launch presentation for regular
-installed Wii U titles: **System splash** (the default, system-managed launch)
+installed Wii U titles: **System Splash** (the default, system-managed launch)
 or **Direct** (skip the system presentation). Move focus to the dock and press
 **+** to open global Options; pressing **+** while a software tile is focused
 shows that title's details. The preference is stored locally at

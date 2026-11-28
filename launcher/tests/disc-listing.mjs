@@ -56,5 +56,8 @@ test('installed game launch selects presentation without changing other launch p
   assert.match(source,/if\(launchPresentation==nx::LaunchPresentation::SystemSplash\)\s*\{\s*SYSLaunchTitle\(id\);\s*\}\s*else\s*\{\s*_SYSLaunchTitleWithStdArgsInNoSplash\(id,nullptr\);/);
   assert.match(source,/RPXLoader_LaunchHomebrew\(tile->path\.c_str\(\)\)/);
   assert.match(source,/_SYSLaunchTitleByPathFromLauncher\(disc\.path,0\)/);
+  assert.match(source,/Toggle splash/);
+  assert.match(source,/System Splash is system-managed; Direct skips it/);
+  assert.match(source,/Move: D-pad\/stick \| Select: A \| Back: B/);
   assert.match(source,/showOptions\(\)/);
 });

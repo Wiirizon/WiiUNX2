@@ -13,6 +13,7 @@ void removePreferenceFiles(const std::string &path) {
 
 void testParsing() {
     nx::LaunchPresentation value=nx::LaunchPresentation::Direct;
+    assert(std::string(nx::launchPresentationLabel(nx::LaunchPresentation::SystemSplash))=="System Splash");
     assert(nx::parseLaunchPresentation("system\n",7,value));
     assert(value==nx::LaunchPresentation::SystemSplash);
     assert(nx::parseLaunchPresentation("direct\r\n",8,value));

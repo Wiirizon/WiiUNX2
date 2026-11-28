@@ -134,6 +134,8 @@ static void initializeUserDataDirectory() {
     for(size_t i=0;i<sizeof(legacyNames)/sizeof(legacyNames[0]);++i)
         if(!migrateFile(files,legacyNames[i],newNames[i])) complete=false;
 
+    if(!migrateFileWithRecoveryFiles(files,"wiiunx2-launch-presentation.txt","launch-presentation.txt"))
+        complete=false;
     if(!migrateFileWithRecoveryFiles(files,"wiiunx2-names.cache","names.cache")) complete=false;
     if(!migrateRecentHistory(files)) complete=false;
     if(!complete) {

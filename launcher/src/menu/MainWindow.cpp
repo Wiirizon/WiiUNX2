@@ -46,6 +46,10 @@ static std::string accountChoicePath() {
     return nx::userDataPath(WiiUNX2UserDataDirectoryReady(),WiiUNX2UserDataMigrationComplete(),
                            "account-chosen.txt","wiiunx2-account-chosen.txt");
 }
+static std::string launchPresentationPath() {
+    return nx::userDataPath(WiiUNX2UserDataDirectoryReady(),WiiUNX2UserDataMigrationComplete(),
+                           "launch-presentation.txt","wiiunx2-launch-presentation.txt");
+}
 static bool isMenu(uint64_t id) { return (id >> 32) == 0x00050010 && ((id & 0xffffff00) == 0x10040000 || (id & 0xffffff00) == 0x10040100 || (id & 0xffffff00) == 0x10040200); }
 static constexpr uint64_t discTileId=0xfffffffffffffffeULL;
 static uint64_t bootTimeTicks() {
@@ -176,6 +180,12 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
    searchQuery("",27,glm::vec4(.12f,.36f,.62f,1)),
    width(w),height(h) {
     audio=sound;
+    const auto preferenceResult=nx::loadLaunchPresentation(launchPresentationPath(),launchPresentation);
+    if(preferenceResult==nx::LaunchPreferenceLoadResult::RecoveredBackup)
+        DEBUG_FUNCTION_LINE("Launch presentation preference recovered from backup");
+    else if(preferenceResult==nx::LaunchPreferenceLoadResult::Invalid||
+            preferenceResult==nx::LaunchPreferenceLoadResult::IoError)
+        DEBUG_FUNCTION_LINE("Launch presentation preference could not be read; using system splash");
     title.setMaxWidth(1070,GuiText::DOTTED);
     message.setMaxWidth(840,GuiText::WRAP);
     profileName.setAlignment(ALIGN_LEFT | ALIGN_MIDDLE);
@@ -207,6 +217,9 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
         prompt.caption->setAlignment(ALIGN_LEFT | FTGX_ALIGN_BASELINE);items.push_back(std::move(prompt));
     };
     addPrompt(modalPrompts,"nxButtonB.png","Back");addPrompt(modalPrompts,"nxButtonA.png","OK");
+    addPrompt(optionsPrompts,"nxButtonB.png","Back");
+    addPrompt(optionsPrompts,"nxButtonA.png","Check updates");
+    addPrompt(optionsPrompts,"nxButtonX.png","Launch: System splash");
     addPrompt(searchPrompts,"nxButtonDpad.png","Choose key");addPrompt(searchPrompts,"nxButtonX.png","Erase");
     addPrompt(searchPrompts,"nxButtonPlus.png","Done");addPrompt(searchPrompts,"nxButtonB.png","Back");addPrompt(searchPrompts,"nxButtonA.png","Type");
     addPrompt(accountPrompts,"nxButtonL.png","Previous users");addPrompt(accountPrompts,"nxButtonR.png","Next users");
@@ -235,7 +248,7 @@ MainWindow::~MainWindow() {
     gameList.titleAdded.disconnect(this);
     gameList.titleUpdated.disconnect(this);
     gameList.titleListChanged.disconnect(this);
-    tiles.clear(); dock.clear();tileFocusFrames.clear();prompts.clear();modalPrompts.clear();searchPrompts.clear();accountPrompts.clear(); profile.reset(); profileBacking.reset(); ring.reset(); network.reset();discIcon.reset();tileBlank.reset();tileShadow.reset();dockSurface.reset();
+    tiles.clear(); dock.clear();tileFocusFrames.clear();prompts.clear();modalPrompts.clear();optionsPrompts.clear();searchPrompts.clear();accountPrompts.clear(); profile.reset(); profileBacking.reset(); ring.reset(); network.reset();discIcon.reset();tileBlank.reset();tileShadow.reset();dockSurface.reset();
     modalPanel.reset();accountPanel.reset();accountCard.reset();searchPanel.reset();keyCard.reset();keyFocus.reset();
     for(auto *data:assetData) Resources::RemoveImageData(data);
     if(acReady) ACFinalize();
@@ -243,7 +256,7 @@ MainWindow::~MainWindow() {
 void MainWindow::resume(FreeTypeGX *font) {
     launching=false;
     for(auto *text:{&title,&clockText,&label,&message,&brand,&accountHeading,&profileName,&libraryStatus,&searchHeading,&searchQuery}) text->setFont(font);
-    for(auto *items:{&prompts,&modalPrompts,&searchPrompts,&accountPrompts}) for(auto &prompt:*items) prompt.caption->setFont(font);
+    for(auto *items:{&prompts,&modalPrompts,&optionsPrompts,&searchPrompts,&accountPrompts}) for(auto &prompt:*items) prompt.caption->setFont(font);
 }
 void MainWindow::listChanged(GameList *) {}
 void MainWindow::titleChanged(gameInfo *info) {
@@ -560,11 +573,12 @@ void MainWindow::draw(CVideo *v) {
             message.setText(status.c_str());
         }
         drawText(message,v,640,335);
-        drawPrompts(v,modalPrompts,1040,480);
+        drawPrompts(v,optionsOpen?optionsPrompts:modalPrompts,1040,480);
     }
 }
 void MainWindow::showMessage(const std::string &text,bool power) {
     message.setFontSize(26);message.setText(text.c_str()); modal=true; powerConfirm=power;
+    optionsOpen=false;
     modalAction=ModalAction::None;
     requestSound(MenuSound::Click);
     modalPrompts[0].caption->setText(power?"Cancel":"Back");
@@ -572,11 +586,13 @@ void MainWindow::showMessage(const std::string &text,bool power) {
 }
 void MainWindow::showActionMessage(const std::string &text,const char *action,ModalAction next) {
     message.setFontSize(26);message.setText(text.c_str());modal=true;powerConfirm=false;modalAction=next;
+    optionsOpen=false;
     requestSound(MenuSound::Click);
     modalPrompts[0].caption->setText("Back");modalPrompts[1].caption->setText(action);
 }
 void MainWindow::showUpdateProgress(const std::string &text) {
     message.setFontSize(26);message.setText(text.c_str());modal=true;powerConfirm=false;modalAction=ModalAction::None;
+    optionsOpen=false;
     requestSound(MenuSound::Click);
     modalPrompts[0].caption->setText("Cancel");modalPrompts[1].caption->setText("Please wait");
 }
@@ -657,8 +673,15 @@ void MainWindow::handleInput(GuiController *c) {
             }
             return;
         }
-        if(pressed&T::BUTTON_B) { modal=false;modalAction=ModalAction::None;requestSound(MenuSound::Back);return; }
-        if(click) {int i=hitPrompt(modalPrompts,c->data.x+640,360-c->data.y,480);if(i==0){modal=false;modalAction=ModalAction::None;requestSound(MenuSound::Back);}else if(i==1) confirmModal();}
+        if(pressed&T::BUTTON_B) { modal=false;optionsOpen=false;modalAction=ModalAction::None;requestSound(MenuSound::Back);return; }
+        if(optionsOpen&&pressed&T::BUTTON_X) {toggleLaunchPresentation();return;}
+        if(click) {
+            const auto &activePrompts=optionsOpen?optionsPrompts:modalPrompts;
+            int i=hitPrompt(activePrompts,c->data.x+640,360-c->data.y,480);
+            if(i==0){modal=false;optionsOpen=false;modalAction=ModalAction::None;requestSound(MenuSound::Back);}
+            else if(i==1) confirmModal();
+            else if(optionsOpen&&i==2) toggleLaunchPresentation();
+        }
         else if(pressed&T::BUTTON_A) confirmModal();
         return;
     }
@@ -865,7 +888,11 @@ void MainWindow::launch(uint64_t id) {
         launchFrame=frame;
         stopTitleWorkers();
         recordLaunch("regular",id,info.appType,patchResult,info.path);
-        SYSLaunchTitle(id);
+        if(launchPresentation==nx::LaunchPresentation::SystemSplash) {
+            SYSLaunchTitle(id);
+        } else {
+            _SYSLaunchTitleWithStdArgsInNoSplash(id,nullptr);
+        }
         recordLaunch("regular-returned",id,info.appType,patchResult,info.path);
         return;
     }
@@ -1116,12 +1143,30 @@ void MainWindow::showOptions() {
         showMessage(selectedTile().name+"\n\nTitle ID: "+id+"\n"+selectedTile().path);
     } else {
         showActionMessage("WiiUNX2 "+std::string(WIIUNX2_VERSION)+
-                          "\n\nCONTROLS\n\nMove: D-pad / left stick\nSelect / open: A    Back: B\n"
+                          "\n\nINSTALLED GAME LAUNCH\nPresentation: "+nx::launchPresentationLabel(launchPresentation)+
+                          "\nSystem splash uses the system-managed title launch; Direct skips that presentation.\n"
+                          "This setting affects regular installed Wii U titles only.\n\n"
+                          "CONTROLS\nMove: D-pad / left stick\nSelect / open: A    Back: B\n"
                           "Skip 4 titles: L / R\nAccounts: X    Search: Y\nSort: -    Options: +\n"
                           "Touch: Select once; tap again to open",
                           "Check updates",ModalAction::CheckUpdate);
+        optionsOpen=true;
+        optionsPrompts[2].caption->setText((std::string("Launch: ")+nx::launchPresentationLabel(launchPresentation)).c_str());
         message.setFontSize(20);
     }
+}
+
+void MainWindow::toggleLaunchPresentation() {
+    const auto next=launchPresentation==nx::LaunchPresentation::SystemSplash
+        ?nx::LaunchPresentation::Direct:nx::LaunchPresentation::SystemSplash;
+    if(!nx::saveLaunchPresentation(launchPresentationPath(),next)) {
+        showMessage("Could not save the launch presentation setting. The current setting is unchanged.");
+        DEBUG_FUNCTION_LINE("Launch presentation preference save failed");
+        return;
+    }
+    launchPresentation=next;
+    requestSound(MenuSound::Click);
+    showOptions();
 }
 
 void MainWindow::drawFooter(CVideo *v) {drawPrompts(v,prompts,1224,674);}
@@ -1144,7 +1189,7 @@ void MainWindow::confirmModal() {
     requestSound(MenuSound::Click);
     const ModalAction action=modalAction;
     const bool power=powerConfirm;
-    modal=false;powerConfirm=false;modalAction=ModalAction::None;
+    modal=false;optionsOpen=false;powerConfirm=false;modalAction=ModalAction::None;
     if(power) shutdownFrame=frame+12;
     else if(action==ModalAction::CheckUpdate) startUpdateCheck();
     else if(action==ModalAction::InstallUpdate) startUpdateInstall();

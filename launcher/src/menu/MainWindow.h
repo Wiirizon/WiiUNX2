@@ -2,6 +2,7 @@
 #pragma once
 #include "game/GameList.h"
 #include "MenuMusic.h"
+#include "utils/LaunchPresentation.h"
 #include "utils/UpdateService.h"
 #include <gui/Gui.h>
 #include <memory>
@@ -64,6 +65,7 @@ private:
     void confirmModal();
     void footerAction(size_t action);
     void showOptions();
+    void toggleLaunchPresentation();
     void showActionMessage(const std::string &text,const char *action,ModalAction modalAction);
     void showUpdateProgress(const std::string &text);
     static void updateProgressCallback(void *context,nx::UpdateProgressStage stage,uint64_t received,uint64_t total);
@@ -95,6 +97,7 @@ private:
     struct IconRead { uint64_t id=0; std::vector<uint8_t> bytes; };
     std::future<IconRead> iconRead;
     ModalAction modalAction=ModalAction::None;
+    nx::LaunchPresentation launchPresentation=nx::LaunchPresentation::SystemSplash;
     std::future<nx::UpdateCheckResult> updateCheck;
     std::future<nx::UpdateOperationResult> updateInstall;
     std::atomic<bool> updateCancel{false};
@@ -135,13 +138,13 @@ private:
         std::unique_ptr<GuiText> caption;
         float left=0,right=0;
     };
-    std::vector<FooterPrompt> prompts, modalPrompts, searchPrompts, accountPrompts;
+    std::vector<FooterPrompt> prompts, modalPrompts, optionsPrompts, searchPrompts, accountPrompts;
     bool acReady=false, connected=false;
     int battery=-1;
     size_t selected = 0;
     int dockIndex = 0, focusRow = 0;
     float scroll = 0;
-    bool modal = false, powerConfirm = false, launching = false;
+    bool modal = false, optionsOpen = false, powerConfirm = false, launching = false;
     uint64_t heartbeatTicks=0;
     unsigned frame = 0, launchFrame = 0, repeat[5] = {};
     uint32_t heldDirection[5] = {};

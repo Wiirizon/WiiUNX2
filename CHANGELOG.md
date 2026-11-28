@@ -1,5 +1,22 @@
 # WiiUNX2 changelog
 
+## 0.8.2-test.1 - Tester prerelease
+
+- Add a persistent choice between system-managed presentation and direct
+  no-splash launch for regular installed Wii U titles. Disc and homebrew launch
+  routes are unchanged; both modes still need real-hardware validation.
+
+### Validation and known limitations
+
+- The Windows Wii U cross-build and focused preference/launch-path tests
+  passed locally.
+- The full local host runner was blocked when Windows could not launch a
+  generated test executable. Do not publish unless the required GitHub Actions
+  host-validation job passes.
+- Neither launch mode has been validated on Wii U hardware. Test setting
+  persistence across restart, both launch modes, and unchanged disc/homebrew
+  behavior before treating this as stable.
+
 ## 0.8.1 - Tester hotfix
 
 - Restore the fixed, bounded 8192-entry allocation for the one-shot MCP AUTO

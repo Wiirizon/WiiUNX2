@@ -51,8 +51,10 @@ test('disc insertion changes Recent ordering without recording a play',()=>{
   assert.doesNotMatch(source,/markPlayed\(info->launchId\)/);
 });
 
-test('installed game launch permits the system splash path',()=>{
+test('installed game launch selects presentation without changing other launch paths',()=>{
   const source=read('launcher/src/menu/MainWindow.cpp');
-  assert.match(source,/SYSLaunchTitle\(id\)/);
-  assert.doesNotMatch(source,/_SYSLaunchTitleWithStdArgsInNoSplash/);
+  assert.match(source,/if\(launchPresentation==nx::LaunchPresentation::SystemSplash\)\s*\{\s*SYSLaunchTitle\(id\);\s*\}\s*else\s*\{\s*_SYSLaunchTitleWithStdArgsInNoSplash\(id,nullptr\);/);
+  assert.match(source,/RPXLoader_LaunchHomebrew\(tile->path\.c_str\(\)\)/);
+  assert.match(source,/_SYSLaunchTitleByPathFromLauncher\(disc\.path,0\)/);
+  assert.match(source,/showOptions\(\)/);
 });

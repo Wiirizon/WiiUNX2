@@ -6,7 +6,7 @@ row, touch navigation, search, sorting, user selection, disc discovery and
 homebrew launching. It is not a registered nonprofit organization, and is not
 affiliated with, endorsed by or sponsored by Nintendo.
 
-The v0.8.1 tester build bundles no Nintendo-provided firmware, game files,
+The v0.8.2 tester build bundles no Nintendo-provided firmware, game files,
 console system files, official game artwork or recorded Nintendo audio. Its
 interface graphics are project-created or attributed upstream (see
 [THIRD-PARTY.md](launcher/THIRD-PARTY.md)); some depict Wii U interface
@@ -67,8 +67,16 @@ does not cache the app list, icons or GPU textures. To diagnose startup time,
 enable the opt-in debug log; it reports SD-scan phases and numeric traversal
 counters without logging app names or paths.
 
+Global Options also lets you choose the launch presentation for regular
+installed Wii U titles: **System splash** (the default, system-managed launch)
+or **Direct** (skip the system presentation). Move focus to the dock and press
+**+** to open global Options; pressing **+** while a software tile is focused
+shows that title's details. The preference is stored locally at
+`SD:/wiiu/WiiUNX2/launch-presentation.txt`. It does not change Wii U disc,
+Wii-disc or homebrew launch behavior, and both modes need hardware validation.
+
 WiiUNX2-owned data (recent history, the name cache, account marker, and
-opt-in diagnostics) is stored under
+launch preference and opt-in diagnostics) is stored under
 `SD:/wiiu/WiiUNX2/`. On first launch after
 upgrading, files from the previous `SD:/wiiu/` layout are moved there along
 with their recovery sidecars. After a successful pass, a versioned completion

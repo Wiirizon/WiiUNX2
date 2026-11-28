@@ -27,16 +27,12 @@ test('disc titles use a separate icon instead of a name suffix',()=>{
   assert.equal(asset.readUInt32BE(20),48);
 });
 
-test('empty ODD results trigger a one-time bounded, ID-free AUTO-list diagnostic',()=>{
+test('empty ODD results trigger a one-time fixed-capacity, ID-free AUTO-list diagnostic',()=>{
   const source=read('launcher/src/menu/MainWindow.cpp');
   const diagnostic=source.split('static void logAutoDiscCandidates(int handle) {')[1]?.split('\nstatic nx::DiscSample readDisc')[0];
   assert.ok(diagnostic);
   assert.match(diagnostic,/MCP_DEVICE_TYPE_AUTO/);
-  assert.match(diagnostic,/MCP_TitleCount\(handle\)/);
-  assert.match(diagnostic,/maxTitles\s*=\s*8192/);
-  assert.match(diagnostic,/titleCount\s*<\s*0/);
-  assert.match(diagnostic,/uint32_t\s*\(\s*titleCount\s*\)\s*>\s*maxTitles/);
-  assert.match(diagnostic,/capacity\s*=\s*titleCount\s*>\s*0\s*\?\s*size_t\(titleCount\)\s*:\s*1/);
+  assert.match(diagnostic,/constexpr size_t capacity\s*=\s*8192/);
   assert.match(diagnostic,/bytes\s*=\s*capacity\s*\*\s*sizeof\(MCPTitleListType\)/);
   assert.match(diagnostic,/memalign\(64,\s*bytes\)/);
   assert.match(diagnostic,/MCP_TitleListByDeviceType/);

@@ -72,17 +72,7 @@ static void rememberAccountChoiceThisBoot() {
         DEBUG_FUNCTION_LINE("Could not save the boot account-choice marker");
 }
 static void logAutoDiscCandidates(int handle) {
-    constexpr uint32_t maxTitles=8192;
-    const int titleCount=MCP_TitleCount(handle);
-    if(titleCount<0) {
-        DEBUG_FUNCTION_LINE("MCP AUTO diagnostic title count failed: %d",titleCount);
-        return;
-    }
-    if(uint32_t(titleCount)>maxTitles) {
-        DEBUG_FUNCTION_LINE("MCP AUTO diagnostic title count exceeds limit: %u",unsigned(titleCount));
-        return;
-    }
-    const size_t capacity=titleCount>0?size_t(titleCount):1;
+    constexpr size_t capacity=8192;
     const size_t bytes=capacity*sizeof(MCPTitleListType);
     std::unique_ptr<void,decltype(&free)> storage(memalign(64,bytes),&free);
     if(!storage) {

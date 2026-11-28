@@ -7,15 +7,57 @@ on:
     paths:
       - 'launcher/**'
       - 'dependencies/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'SECURITY.md'
+      - 'SOUNDS.md'
+      - 'MAINTAINING.md'
+      - 'DISCS.md'
       - '.github/workflows/build.yml'
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:  # Allow manual trigger
 
 jobs:
-  build:
+  host-validation:
     permissions:
-      contents: write
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Check public source
+      run: node launcher/tools/Check-Public-Source.mjs
+
+    - name: Run host regression tests
+      run: node launcher/tools/Test-Host.mjs
+
+    - name: Test release packaging and version wiring
+      run: node --test launcher/tests/package-release.mjs launcher/tests/version.mjs
+
+    - name: Audit reachable history
+      run: node launcher/tools/Audit-History.mjs
+
+    - name: Verify source archive creation
+      run: node launcher/tools/Package-Public-Source.mjs
+
+  build:
+    needs: host-validation
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     container: devkitpro/devkitppc:latest
     
@@ -27,6 +69,11 @@ jobs:
     
     - name: Fix git ownership
       run: git config --global --add safe.directory /__w/WiiUNX2/WiiUNX2
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
     
     - name: Check Wii U HTTPS library
       run: |
@@ -63,61 +110,53 @@ jobs:
         echo "version=$VERSION" >> $GITHUB_OUTPUT
         echo "Building version: $VERSION"
     
-    - name: Create build artifact
+    - name: Create reviewed release package
       run: |
-        mkdir -p build-output
-        cp launcher/men.rpx build-output/
-        sha256sum build-output/men.rpx | awk '{print $1 "  men.rpx"}' > build-output/men.rpx.sha256
-        
-        # Create a simple info file
-        cat > build-output/BUILD_INFO.txt << EOF
-        WiiUNX2 Build Information
-        =========================
-        Version: ${{ steps.version.outputs.version }}
-        Commit: ${{ github.sha }}
-        Branch: ${{ github.ref_name }}
-        Build Date: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-        Builder: GitHub Actions
-        
-        To install:
-        1. Power off the Wii U and back up any existing SD:/wiiu/environments/aroma/men.rpx.
-        2. Copy men.rpx to SD:/wiiu/environments/aroma/men.rpx.
-        3. To remove WiiUNX2, restore the backup or delete the file if none existed.
-
-        StyleMiiU instructions (RPX-compatible fork of ThemeCafe's plugin):
-        https://github.com/Wiirizon/StyleMiiU-Plugin-RPX
-        Original plugin:
-        https://github.com/ThemeCafe/StyleMiiU-Plugin
-        Download the latest stylemiiu.wps:
-        https://github.com/Wiirizon/StyleMiiU-Plugin-RPX/releases/latest/download/stylemiiu.wps
-        Install stylemiiu.wps in SD:/wiiu/environments/<environment>/plugins/.
-        Put men.rpx at SD:/wiiu/themes/WiiUNX2/men.rpx, then select WiiUNX2
-        under WUPS Menu > StyleMiiU RPX > Available Themes with Mashup themes off.
-        This method requires Aroma's RPXLoadingModule. Follow the plugin README:
-        https://github.com/Wiirizon/StyleMiiU-Plugin-RPX#readme
-        
-        Build logs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        mkdir -p .test-output
+        RPX_SHA=$(sha256sum launcher/men.rpx | awk '{print $1}')
+        cat > .test-output/release-validation.txt << EOF
+        Wii U cross-compilation and RPX generation passed in GitHub Actions.
+        Host regression, release-package, version-wiring, source and history checks passed in the required host-validation job.
+        This is a tester prerelease. This CI run did not test the binary on Wii U hardware.
+        men.rpx SHA-256: $RPX_SHA
         EOF
+        node launcher/tools/Package-Release.mjs \
+          --validation .test-output/release-validation.txt \
+          --rpx launcher/men.rpx \
+          --portlib-licenses "$DEVKITPRO/portlibs/ppc/licenses" \
+          --out .test-output/release-assets
     
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4
       with:
         name: WiiUNX2-${{ steps.version.outputs.version }}
-        path: build-output/
+        path: .test-output/release-assets/
         retention-days: 90
-    
-    - name: Create release on tag
-      if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@v1
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Download reviewed release package
+      uses: actions/download-artifact@v4
       with:
-        files: |
-          build-output/men.rpx
-          build-output/men.rpx.sha256
-          build-output/BUILD_INFO.txt
-        name: WiiUNX2 v${{ steps.version.outputs.version }}
+        name: WiiUNX2-${{ needs.build.outputs.version }}
+        path: release-assets
+
+    - name: Create release on tag
+      uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+      with:
+        files: release-assets/*
+        name: WiiUNX2 v${{ needs.build.outputs.version }}${{ contains(github.ref_name, '-') && ' (tester prerelease)' || '' }}
         body: |
           ### Changelog
           See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md) for this version's changes and validation notes.
+
+          ### Project and privacy
+          WiiUNX2 is an independent, free, non-commercial, not-for-profit homebrew hobby project; it is not a registered nonprofit organization or affiliated with Nintendo. The package bundles no Nintendo-provided firmware, game files, console system files, official game artwork or recorded Nintendo audio. Project-created and attributed upstream UI graphics may depict Wii U concepts. Game icons are read from titles installed on the user's console and are not packaged or uploaded. The updater sends no telemetry or user library data; when manually invoked, GitHub receives standard request metadata, including the request IP, time, URL and WiiUNX2 version in the User-Agent.
 
           ### Install in the normal Aroma environment
           1. Download `men.rpx` and `men.rpx.sha256`.
@@ -137,6 +176,6 @@ jobs:
           - Commit: `${{ github.sha }}`
           - Automated build via GitHub Actions
         draft: false
-        prerelease: false
+        prerelease: ${{ contains(github.ref_name, '-') }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

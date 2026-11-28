@@ -4,7 +4,28 @@ Do not post credentials, raw console dumps, usage logs, history files, keys/cert
 
 WiiUNX2's custom diagnostics are disabled by default. Opt in with an empty SD file `wiiu/WiiUNX2/debug.enabled`, then restart. Logs append locally at `wiiu/WiiUNX2/debug.log` up to the configured 1 MiB cap; remove the flag and restart to disable. Launch diagnostics use `wiiu/WiiUNX2/launch-log.enable` and `wiiu/WiiUNX2/launch.log`. Existing files in the prior `wiiu/` layout are migrated on startup. Old logs are not automatically deleted. WiiUNX2 does not initialize the upstream UDP or external logging-module fallback. System services, plugins and third-party modules may have their own logging behavior.
 
+## Network and updater privacy
+
+The in-app updater makes no request until the user selects **Check updates**.
+It sends HTTPS GET requests to the fixed WiiUNX2 GitHub release endpoint and
+GitHub release-asset hosts; installing requires a separate confirmation. It
+does not send credentials, cookies, title lists, homebrew names or paths,
+recent history, diagnostic logs, account information, device identifiers or
+settings. There is no telemetry, crash reporting, analytics or upload feature
+in WiiUNX2.
+
+GitHub necessarily receives standard web-request metadata, including the
+console's network IP address, request time, requested URL and the updater
+User-Agent, which contains the WiiUNX2 version. The updater uses no GitHub
+authentication token, verifies TLS peer and hostname, restricts destinations
+to GitHub hosts, validates release metadata, size, RPX format and SHA-256
+checksums, and stages a verified backup before replacing the RPX. GitHub
+releases are not independently signed, so TLS and hashes do not prove
+publisher identity against a compromised GitHub account or release.
+
 Recent sorting saves per-slot title IDs and launch dates on SD in `wiiu/WiiUNX2/recent-SLOT.txt`, with `.tmp`/`.bak` files during replacement/recovery. This is private usage data even without account names. Installed-title names are also cached locally in `wiiu/WiiUNX2/names.cache` (title ID, version, path, and name; no icons). The launcher still enumerates installed titles each startup; this file only avoids rereading unchanged display names. An additional process-memory map is discarded when the process exits. There is no project cloud upload. Native play records are read, not edited. The project does not modify console system files.
+
+An earlier experimental homebrew discovery cache was removed after console testing showed that adding an app did not reliably change directory stamps; a stale local path list could hide newly added software. Older builds that use this cache must have `wiiu/WiiUNX2/homebrew-path-cache.enable` removed to force a full scan. Current builds always rescan the SD app directory.
 
 Before publication, run the source and history checks in HOST-VALIDATION.md. Review assets, commit messages/identities, configuration, releases and archives manually too. Automated patterns cannot detect every secret, image metadata issue or licensing concern. Keep personal test fixtures outside tracked trees.
 

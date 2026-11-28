@@ -22,7 +22,7 @@ const HEADER = 'launcher/src/common/common.h';
 const SENTINEL = 'sentinel-release-test-value';
 const PORTLIB_NAMES = ['ppc-freetype', 'ppc-harfbuzz', 'ppc-libgd', 'ppc-libpng', 'ppc-libjpeg-turbo', 'ppc-libmad', 'ppc-libvorbisidec', 'ppc-libogg', 'ppc-bzip2', 'ppc-brotli', 'ppc-zlib'];
 const WIIU_PORTLIB_NAMES = ['wiiu-curl', 'wiiu-mbedtls'];
-const TOP_NAMES = ['README.md', 'LICENSE', 'SECURITY.md', 'SOUNDS.md', 'THIRD-PARTY.md', 'UPSTREAM-REVISIONS.txt', 'COMPATIBILITY.md', 'Install-SD.ps1', 'Update-SD.ps1'];
+const TOP_NAMES = ['README.md', 'CHANGELOG.md', 'LICENSE', 'SECURITY.md', 'SOUNDS.md', 'THIRD-PARTY.md', 'UPSTREAM-REVISIONS.txt', 'COMPATIBILITY.md', 'Install-SD.ps1', 'Update-SD.ps1'];
 const LICENCE_NAMES = ['NotoSans-OFL.txt', 'launcher-LICENSE.txt', 'libgui-COPYING.txt', 'librpxloader-LICENSE.txt', 'libwuhbutils-LICENSE.txt', 'nlohmann-json-LICENSE.txt'];
 const TEXT_FILES = {
   [HEADER]: '#pragma once\r\n#define WIIUNX2_VERSION    "0.6.11"\r\n',
@@ -36,6 +36,7 @@ const TEXT_FILES = {
   'launcher/Install-SD.ps1': 'param()\n',
   'launcher/Update-SD.ps1': 'param()\n',
   'README.md': 'Readme\n',
+  'CHANGELOG.md': 'Changelog\n',
   LICENSE: 'Project licence\n',
   'SECURITY.md': 'Security policy\n',
   'SOUNDS.md': 'Sounds notes\n',
@@ -299,7 +300,7 @@ function assertReleaseInfo(files, rpxSha) {
 }
 
 function assertInstall(text) {
-  for (const needle of ['Install-SD.ps1', 'Update-SD.ps1', 'wiiu/environments/aroma/men.rpx', 'men.rpx and men.rpx.sha256 as standalone downloads', 'stylemiiu.wps', 'sha256sum -c SHA256SUMS', 'men.rpx.backup-']) {
+  for (const needle of ['Read README.md, CHANGELOG.md and SECURITY.md before installing', 'Install-SD.ps1', 'Update-SD.ps1', 'wiiu/environments/aroma/men.rpx', 'men.rpx and men.rpx.sha256 as standalone downloads', 'stylemiiu.wps', 'sha256sum -c SHA256SUMS', 'men.rpx.backup-']) {
     assert.ok(text.includes(needle), `INSTALL.md mentions ${needle}`);
   }
   assert.match(text, /rollback/i);
@@ -447,14 +448,14 @@ test('T6 stray private files are refused, named, and their contents never printe
 
 test('T7 generated paths are excluded and counted; a stray object outside build is refused', async () => {
   await withWork(async fx => {
-    for (const rel of ['launcher/build/x.o', 'launcher/src/resources/filelist.h', 'dependencies/libgui/release/x.a', 'dependencies/libgui/lib/libgui.a']) {
+    for (const rel of ['launcher/build/x.o', 'launcher/men.elf', 'launcher/src/resources/filelist.h', 'dependencies/libgui/release/x.a', 'dependencies/libgui/lib/libgui.a']) {
       writeFile(fx.root, rel, 'generated\n');
     }
     assert.equal(runTool(standardArgs(fx)).status, 0);
     const files = zipMap(fs.readFileSync(path.join(fx.out, ZIP)));
-    assert.equal([...files.keys()].filter(name => /x\.o|filelist|\.a$|libgui\.a/.test(name)).length, 0);
+    assert.equal([...files.keys()].filter(name => /x\.o|men\.elf|filelist|\.a$|libgui\.a/.test(name)).length, 0);
     const info = JSON.parse(files.get(`${PREFIX}RELEASE-INFO.json`).toString('utf8'));
-    assert.equal(info.generatedExcluded, 5);
+    assert.equal(info.generatedExcluded, 6);
   });
   await withWork(async fx => {
     writeFile(fx.root, 'launcher/src/x.o', 'stray\n');

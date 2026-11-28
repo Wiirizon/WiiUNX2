@@ -41,5 +41,10 @@ Diagnostics: each distinct Wii disc app type and unsupported app type gets one d
 ## Follow-up diagnostic test (2026-11-26)
 
 - Wii Sports and Wii Sports Resort still produced no disc tile in direct Aroma. The ODD query returned no entries.
-- The diagnostic's broader MCP `AUTO` query reported 312 entries, more than the initial buffer sized from `MCP_TitleCount`; it logged the count but could not inspect candidate app types or device labels. The diagnostic now uses a 8192-entry bounded buffer for that query so it can safely inspect the returned list. This does not change disc detection or launch behavior.
+- The diagnostic's broader MCP `AUTO` query reported 312 entries, more than the initial buffer; it logged the count but could not inspect candidate app types or device labels. The diagnostic now sizes its buffer from `MCP_TitleCount`, bounded to 8192 entries, to inspect the returned list without requesting an unnecessarily large buffer. This does not change disc detection or launch behavior.
 - The user also reports a menu freeze accompanied by a buzzing sound while navigating. The captured log has no crash trace; one session records two roughly 10-second menu heartbeats before ending, while the latest capture ends immediately after startup and the `AUTO` count diagnostic. The available log does not identify the freeze cause. Treat this as an unresolved runtime issue; stop using this diagnostic build if the freeze recurs and restore the backed-up RPX.
+
+## Follow-up diagnostic test (2026-11-28)
+
+- The latest supplied logs still show empty ODD lists and no Wii-disc app-type entry or Wii-disc launch record, so the launch path remains untested.
+- The `AUTO` diagnostic failed with MCP error `-263173` when requesting the previous large fixed buffer. It now allocates based on `MCP_TitleCount`, with the same 8192-entry upper bound. This is diagnostic-only; the next test should insert the Wii disc before starting WiiUNX2 and check whether the bounded `AUTO` list contains an ODD-tagged or Wii-game entry.

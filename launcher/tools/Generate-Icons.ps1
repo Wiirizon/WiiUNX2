@@ -72,13 +72,36 @@ Asset 'nxNetwork.png' 32 {
 }
 Asset 'nxDisc.png' 48 {
     param($g)
-    $fill=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#E7EEF0'))
-    $g.FillEllipse($fill,4,4,40,40);$fill.Dispose()
-    $p=Pen '#4E6068' 2.5
-    $g.DrawEllipse($p,4,4,40,40);$g.DrawEllipse($p,16,16,16,16)
-    $highlight=Pen '#FFFFFF' 2
-    $g.DrawArc($highlight,8,8,32,32,205,105)
-    $highlight.Dispose();$p.Dispose()
+    $surface=[Drawing.Drawing2D.LinearGradientBrush]::new(
+        [Drawing.Rectangle]::new(4,4,40,40),
+        [Drawing.ColorTranslator]::FromHtml('#F7FBFC'),
+        [Drawing.ColorTranslator]::FromHtml('#AFC1C6'),45)
+    $g.FillEllipse($surface,4,4,40,40);$surface.Dispose()
+    $rim=Pen '#344950' 2.5
+    $g.DrawEllipse($rim,4,4,40,40)
+    $groove=Pen '#82969D' 1
+    $g.DrawEllipse($groove,8,8,32,32);$g.DrawEllipse($groove,11,11,26,26)
+    $groove.Dispose()
+    $shine=Pen '#FFFFFF' 2
+    $g.DrawArc($shine,7,7,34,34,205,105)
+    $shine.Dispose()
+    $cyan=Pen '#56C7D0' 1.8
+    $blue=Pen '#668FC4' 1.8
+    $violet=Pen '#A27CB9' 1.8
+    $g.DrawArc($cyan,6,6,36,36,25,24)
+    $g.DrawArc($blue,6,6,36,36,50,24)
+    $g.DrawArc($violet,6,6,36,36,75,18)
+    $cyan.Dispose();$blue.Dispose();$violet.Dispose()
+    $hub=[Drawing.Drawing2D.LinearGradientBrush]::new(
+        [Drawing.Rectangle]::new(16,16,16,16),
+        [Drawing.ColorTranslator]::FromHtml('#F4F8F9'),
+        [Drawing.ColorTranslator]::FromHtml('#C1D0D4'),45)
+    $g.FillEllipse($hub,16,16,16,16);$hub.Dispose()
+    $hubRim=Pen '#40575E' 2
+    $g.DrawEllipse($hubRim,16,16,16,16);$g.DrawEllipse($hubRim,22,22,4,4)
+    $hubRim.Dispose()
+    $center=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#667E85'))
+    $g.FillEllipse($center,23,23,2,2);$center.Dispose()
 }
 # WiiUNX2 0.5 rounded surfaces and refined glyphs.
 function RoundedPath($x,$y,$w,$h,$r) {

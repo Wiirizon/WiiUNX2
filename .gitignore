@@ -24,3 +24,7 @@ launcher/SOUND-ASSETS.json
 *.bps
 .test-output/
 **/wiiunx2-debug.enabled
+**/homebrew-path-cache.enable
+**/homebrew-paths.cache
+**/homebrew-paths.cache.bak
+**/homebrew-paths.cache.tmp

@@ -72,7 +72,17 @@ static void rememberAccountChoiceThisBoot() {
         DEBUG_FUNCTION_LINE("Could not save the boot account-choice marker");
 }
 static void logAutoDiscCandidates(int handle) {
-    constexpr size_t capacity=8192;
+    constexpr uint32_t maxTitles=8192;
+    const int titleCount=MCP_TitleCount(handle);
+    if(titleCount<0) {
+        DEBUG_FUNCTION_LINE("MCP AUTO diagnostic title count failed: %d",titleCount);
+        return;
+    }
+    if(uint32_t(titleCount)>maxTitles) {
+        DEBUG_FUNCTION_LINE("MCP AUTO diagnostic title count exceeds limit: %u",unsigned(titleCount));
+        return;
+    }
+    const size_t capacity=titleCount>0?size_t(titleCount):1;
     const size_t bytes=capacity*sizeof(MCPTitleListType);
     std::unique_ptr<void,decltype(&free)> storage(memalign(64,bytes),&free);
     if(!storage) {
@@ -332,8 +342,15 @@ void MainWindow::process() {
             if(!stopLoader) {
                 int firstHomebrew=gameList.size();
                 auto scanStart=OSGetSystemTime();
-                gameList.loadHomebrew();
+                nx::HomebrewScanStats scanStats;
+                gameList.loadHomebrew(&scanStats);
                 DEBUG_FUNCTION_LINE("SD discovery: %llu ms",(unsigned long long)OSTicksToMilliseconds(OSGetSystemTime()-scanStart));
+                DEBUG_FUNCTION_LINE("SD profile: policy=%llu ms traversal=%llu ms filtering=%llu ms; entries=%u dirs=%u open-failures=%u stat-fallbacks=%u ignore-patterns=%u depth-limit=%u budget-hit=%u",
+                    (unsigned long long)scanStats.policyMs,(unsigned long long)scanStats.traversalMs,
+                    (unsigned long long)scanStats.filteringMs,unsigned(scanStats.entriesRead),
+                    unsigned(scanStats.directoriesOpened),unsigned(scanStats.directoryOpenFailures),
+                    unsigned(scanStats.statFallbacks),unsigned(scanStats.ignorePatterns),
+                    unsigned(scanStats.depthLimitHits),unsigned(scanStats.entryBudgetExhausted));
                 auto metadataStart=OSGetSystemTime();
                 for(int i=firstHomebrew;i<gameList.size() && !stopLoader;++i) {
                     gameList.loadNext();

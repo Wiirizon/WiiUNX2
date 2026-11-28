@@ -14,10 +14,14 @@
 #include <cstdlib>
 #include <unordered_set>
 #include <coreinit/ios.h>
+#include <coreinit/time.h>
 namespace nx {
 static std::mutex bundleMutex;
 static std::string lower(std::string s) {for(char &c:s) if(c>='A'&&c<='Z') c+=32;return s;}
 static bool bundled(const std::string &s) {return s.size()>=5&&lower(s.substr(s.size()-5))==".wuhb";}
+static uint64_t elapsedMilliseconds(uint64_t start) {
+    return OSTicksToMilliseconds(OSGetSystemTime()-start);
+}
 static HomebrewPolicy readPolicy() {
     // Query the active environment to find its homebrew policy.
     alignas(64) char environment[256]{};
@@ -38,23 +42,29 @@ static HomebrewPolicy readPolicy() {
     DEBUG_FUNCTION_LINE("Homebrew visibility: hide=%u hideRPX=%u preferWUHB=%u",unsigned(policy.hideHomebrew),unsigned(policy.hideAllRPX),unsigned(policy.preferWUHB));
     return policy;
 }
-static void scan(const std::string &path,int depth,std::vector<std::string> &out,size_t &budget) {
-    if(depth>8||!budget) return;
-    DIR *dir=opendir(("fs:/vol/external01/"+path).c_str());if(!dir) return;
+static void scan(const std::string &path,int depth,std::vector<std::string> &out,size_t &budget,
+                 HomebrewScanStats &stats) {
+    if(depth>8) {++stats.depthLimitHits;return;}
+    if(!budget) {stats.entryBudgetExhausted=true;return;}
+    DIR *dir=opendir(("fs:/vol/external01/"+path).c_str());
+    if(!dir) {++stats.directoryOpenFailures;return;}
+    ++stats.directoriesOpened;
     while(auto *entry=readdir(dir)) {
+        ++stats.entriesRead;
         std::string name=entry->d_name;if(name.empty()||name[0]=='.') continue;
-        if(!budget) break;
+        if(!budget) {stats.entryBudgetExhausted=true;break;}
         --budget;
         auto child=path+"/"+name;
         auto type=entry->d_type;
         // readdir already supplies the kind on supported filesystems. Avoid
         // another IPC/stat for each asset; retain a fallback for DT_UNKNOWN.
         if(type==DT_UNKNOWN) {
+            ++stats.statFallbacks;
             struct stat st{};
             if(lstat(("fs:/vol/external01/"+child).c_str(),&st)!=0) continue;
             type=S_ISDIR(st.st_mode)?DT_DIR:S_ISREG(st.st_mode)?DT_REG:DT_LNK;
         }
-        if(type==DT_DIR) scan(child,depth+1,out,budget);
+        if(type==DT_DIR) scan(child,depth+1,out,budget,stats);
         else if(type==DT_REG&&out.size()<1024) {
             auto dot=name.find_last_of('.');auto ext=dot==std::string::npos?"":lower(name.substr(dot));
             if(ext==".rpx"||ext==".wuhb") out.push_back(child);
@@ -62,19 +72,34 @@ static void scan(const std::string &path,int depth,std::vector<std::string> &out
     }
     closedir(dir);
 }
-std::vector<std::string> homebrewPaths() {
+std::vector<std::string> homebrewPaths(HomebrewScanStats *stats) {
+    HomebrewScanStats localStats;
+    HomebrewScanStats &profile=stats?*stats:localStats;
+    profile={};
+    auto phaseStart=OSGetSystemTime();
     auto policy=readPolicy();
+    profile.policyMs=elapsedMilliseconds(phaseStart);
     if(policy.hideHomebrew) {
         // Match the plugin's explicit Homebrew Launcher exception and priority.
+        phaseStart=OSGetSystemTime();
         for(const char *path:{"wiiu/apps/homebrew_launcher.wuhb","wiiu/apps/homebrew_launcher/homebrew_launcher.wuhb"}) {
             struct stat st{};
-            if(stat((std::string("fs:/vol/external01/")+path).c_str(),&st)==0&&S_ISREG(st.st_mode)) return {path};
+            if(stat((std::string("fs:/vol/external01/")+path).c_str(),&st)==0&&S_ISREG(st.st_mode)) {
+                profile.filteringMs=elapsedMilliseconds(phaseStart);
+                return {path};
+            }
         }
+        profile.filteringMs=elapsedMilliseconds(phaseStart);
         return {};
     }
-    std::vector<std::string> paths,patterns;size_t budget=16384;scan("wiiu/apps",0,paths,budget);
+    std::vector<std::string> paths,patterns;size_t budget=16384;
+    phaseStart=OSGetSystemTime();
+    scan("wiiu/apps",0,paths,budget,profile);
+    profile.traversalMs=elapsedMilliseconds(phaseStart);
+    phaseStart=OSGetSystemTime();
     std::ifstream ignore("fs:/vol/external01/wiiu/apps/.ignore");std::string line;
     while(patterns.size()<1024&&std::getline(ignore,line)) {line=trim(line);if(!line.empty()&&line[0]!='#') patterns.push_back(lower(line));}
+    profile.ignorePatterns=static_cast<uint32_t>(patterns.size());
     paths.erase(std::remove_if(paths.begin(),paths.end(),[&](const auto &p){
         if(policy.hideAllRPX&&!bundled(p)) return true;
         for(const auto &pattern:patterns) if(fnmatch(pattern.c_str(),lower(p.substr(10)).c_str(),0)==0) return true;
@@ -87,6 +112,7 @@ std::vector<std::string> homebrewPaths() {
         if(bundled(p)) return false;
         return policy.preferWUHB&&bundleStems.count(lower(p.substr(0,p.size()-4)))!=0;
     }),paths.end());
+    profile.filteringMs=elapsedMilliseconds(phaseStart);
     DEBUG_FUNCTION_LINE("Direct SD scan: %u homebrew apps",unsigned(paths.size()));return paths;
 }
 static bool fileStamp(const std::string &path,HomebrewFileStamp &stamp) {

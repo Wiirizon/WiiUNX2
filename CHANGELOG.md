@@ -1,5 +1,30 @@
 # WiiUNX2 changelog
 
+## 0.8.0 - Tester release
+
+- Remove the stale-prone persistent homebrew path-list cache. Current builds
+  rescan `SD:/wiiu/apps/` on every startup; the persistent name/metadata cache
+  remains enabled.
+- Add numeric homebrew discovery timing and traversal diagnostics without
+  logging app names or paths.
+- Refine the selected-disc icon and bound the one-shot MCP AUTO diagnostic
+  buffer using the reported title count.
+- Clarify update-network privacy, local data handling, project status and
+  bundled-asset provenance.
+
+### Validation and known limitations
+
+- This is a tester build, not a fully hardware-validated stable release.
+- Wii-format disc detection and launch have not been confirmed: recent logs
+  still show no ODD title, so the launch path has not been reached.
+- The name cache has shown hits in console logs, but replacement, rename and
+  removal invalidation still need hardware testing. It does not avoid the
+  full SD directory scan, which took about 2.5 seconds in the recorded test.
+- Wii U updater TLS and SD replacement behavior have not been validated on
+  this build. The Windows host suite could not complete locally because
+  Application Control blocked a generated test executable; release-packager
+  and version tests passed.
+
 ## 0.7.15 — Stable release
 
 - When a disc is detected, place its tile first in the **Recently played**

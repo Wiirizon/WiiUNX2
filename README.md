@@ -1,19 +1,34 @@
 # WiiUNX2
 
-WiiUNX2 is an independent Aroma-compatible Wii U homebrew menu with a
-horizontal software row, touch navigation, search, sorting, user selection,
-disc discovery and homebrew launching. It is not affiliated with, endorsed by
-or sponsored by Nintendo.
+WiiUNX2 is a free, non-commercial, not-for-profit hobby project: an
+independent Aroma-compatible Wii U homebrew menu with a horizontal software
+row, touch navigation, search, sorting, user selection, disc discovery and
+homebrew launching. It is not a registered nonprofit organization, and is not
+affiliated with, endorsed by or sponsored by Nintendo.
 
-The current v0.7.15 release does not bundle Nintendo firmware, game files,
-console system files, or recorded Nintendo audio. Its optional UI cues are
-original synthetic sounds generated without reference recordings. Game icons
-are read from software installed on the user's console and are not distributed.
-This statement does not establish legal clearance for the overall UI design or
-inherited upstream assets; no legal outcome is guaranteed.
+The v0.8.0 tester build bundles no Nintendo-provided firmware, game files,
+console system files, official game artwork or recorded Nintendo audio. Its
+interface graphics are project-created or attributed upstream (see
+[THIRD-PARTY.md](launcher/THIRD-PARTY.md)); some depict Wii U interface
+concepts, and title icons are read from software already installed on the
+user's console. Those icons are not included in the release or sent over the
+network. The project does not claim that it contains no Nintendo-related
+visuals at runtime; it does not redistribute the user's installed game art.
+This describes the distribution, not legal clearance for the interface design
+or third-party assets.
+
+WiiUNX2 sends no telemetry or crash reports. Update checks happen only after
+the user selects **Check updates**; the updater contacts GitHub over verified
+HTTPS to read public release metadata, and downloads the RPX and checksum only
+after the user confirms installation. GitHub can see ordinary request
+metadata, including the console's IP address, request time, requested URLs and
+an updater User-Agent containing the WiiUNX2 version. No title list, homebrew
+names or paths, history, diagnostics, account data, device identifier,
+credentials or settings are sent. See [SECURITY.md](SECURITY.md) for details.
 
 ## Documentation map
 
+- [CHANGELOG.md](CHANGELOG.md): release changes and validation status.
 - [MAINTAINING.md](MAINTAINING.md): architecture, lifecycle rules, build
   dependencies, handoff status and remaining hardware work.
 - [AGENTS.md](AGENTS.md): contributor and AI-agent rules.
@@ -45,16 +60,16 @@ are disabled by default; see [SECURITY.md](SECURITY.md).
 If no default Wii U account is configured, WiiUNX2 asks who is using the
 console at startup and remembers the choice for the rest of that system boot.
 
-WiiUNX2 still enumerates installed titles and scans `SD:/wiiu/apps/` at each
-startup so it can notice additions, removals and changed visibility settings.
-The persistent `wiiu/WiiUNX2/names.cache` reuses eligible display names only;
-it does not cache the app list, icons or GPU textures. Re-discovery and icon
-loading on each boot are therefore expected. To diagnose startup time, enable
-the opt-in debug log; it reports SD-discovery duration and homebrew name-cache
-hits, misses and bypasses without logging app names or paths.
+WiiUNX2 enumerates installed titles and scans `SD:/wiiu/apps/` at each startup
+so it can notice additions, removals and changed visibility settings. The
+persistent `wiiu/WiiUNX2/names.cache` reuses eligible display names only; it
+does not cache the app list, icons or GPU textures. To diagnose startup time,
+enable the opt-in debug log; it reports SD-scan phases and numeric traversal
+counters without logging app names or paths.
 
 WiiUNX2-owned data (recent history, the name cache, account marker, and
-opt-in diagnostics) is stored under `SD:/wiiu/WiiUNX2/`. On first launch after
+opt-in diagnostics) is stored under
+`SD:/wiiu/WiiUNX2/`. On first launch after
 upgrading, files from the previous `SD:/wiiu/` layout are moved there along
 with their recovery sidecars. After a successful pass, a versioned completion
 marker lets later launches skip the legacy-directory scan; if migration is
@@ -66,6 +81,12 @@ and rollback backups remain outside this folder by design.
 The updater's rollback backup contains the RPX, not these data files. If you
 restore a pre-v0.7.12 RPX and want its old history/cache/logs, copy the files
 back to the legacy `SD:/wiiu/` names.
+
+An earlier experimental homebrew path cache was removed after console testing
+showed that adding an app did not reliably change directory stamps; its stale
+snapshot hid newly added apps. Older builds that use it must have
+`SD:/wiiu/WiiUNX2/homebrew-path-cache.enable` removed to force a full scan.
+Current builds always rescan the apps directory.
 
 The on-screen search keyboard uses a QWERTY letter layout. The selected
 software tile has a brightness pulse on its gradient outline. Mii avatars sit
@@ -98,6 +119,9 @@ backup. If RPXLoadingModule cannot report the
 running theme path (API v2+), the updater fails safely and asks for a manual
 update rather than guessing. It does not update the StyleMiiU `.wps` plugin or
 change other plugins, modules, settings, or caches.
+
+A GitHub tester prerelease is not returned by the stable `releases/latest`
+endpoint and is not offered by this updater; testers must download it manually.
 
 GitHub releases are not cryptographically signed. HTTPS and matching hashes
 provide transport integrity, not independent publisher authentication. The

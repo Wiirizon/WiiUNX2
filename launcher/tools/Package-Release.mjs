@@ -22,13 +22,14 @@ const ELF_MAGIC = Buffer.from([0x7f, 0x45, 0x4c, 0x46]);
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const VERSION_DEFINE = /^#define[ \t]+WIIUNX2_VERSION[ \t]+"([^"\r\n]*)"[ \t]*\r?$/gm;
 const EXCLUDED_NAMES = new Set(['.git', '.test-output']);
-const GENERATED_PATHS = new Set(['launcher/build', 'launcher/men.rpx', 'launcher/src/resources/filelist.h']);
+const GENERATED_PATHS = new Set(['launcher/build', 'launcher/men.elf', 'launcher/men.rpx', 'launcher/src/resources/filelist.h']);
 const GENERATED_DEPENDENCY_DIR = /^dependencies\/[^/]+\/(?:build|release|lib)(?:\/|$)/;
 const PORTLIB_NAMES = ['ppc-freetype', 'ppc-harfbuzz', 'ppc-libgd', 'ppc-libpng', 'ppc-libjpeg-turbo', 'ppc-libmad', 'ppc-libvorbisidec', 'ppc-libogg', 'ppc-bzip2', 'ppc-brotli', 'ppc-zlib'];
 const WIIU_PORTLIB_NAMES = ['wiiu-curl', 'wiiu-mbedtls'];
 // [name in package, path in repository]
 const TOP_FILES = [
   ['README.md', 'README.md'],
+  ['CHANGELOG.md', 'CHANGELOG.md'],
   ['LICENSE', 'LICENSE'],
   ['SECURITY.md', 'SECURITY.md'],
   ['SOUNDS.md', 'SOUNDS.md'],
@@ -525,6 +526,10 @@ This package contains the WiiUNX2 menu binary (men.rpx) for Aroma on Wii U.
 It is an unsigned build and is not official Nintendo software. It was not run
 on a console unless VALIDATION.md says so. GitHub releases also provide
 men.rpx and men.rpx.sha256 as standalone downloads.
+
+Read README.md, CHANGELOG.md and SECURITY.md before installing. This tester
+release has known hardware-validation gaps and does not claim that every
+feature is stable.
 
 ## 1. Verify the package
 

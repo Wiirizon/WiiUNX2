@@ -86,8 +86,8 @@ int32_t GameList::load() {
     titleListChanged(this);
     return fullGameList.size();
 }
-void GameList::loadHomebrew() {
-    for(const auto &path:nx::homebrewPaths()) {
+void GameList::loadHomebrew(nx::HomebrewScanStats *scanStats) {
+    for(const auto &path:nx::homebrewPaths(scanStats)) {
         uint64_t id=nx::homebrewId(path);
         if(getGameInfo(id)) {DEBUG_FUNCTION_LINE("Skipped duplicate homebrew identifier");continue;}
         auto *info=new gameInfo{};info->titleId=id;info->appType=MCP_APP_TYPE_GAME;

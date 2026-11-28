@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <vector>
 
+namespace nx { struct HomebrewScanStats; }
+
 typedef struct _gameInfo {
     uint64_t titleId;
     MCPAppType appType;
@@ -70,7 +72,7 @@ public:
     }
 
     int32_t load();
-    void loadHomebrew();
+    void loadHomebrew(nx::HomebrewScanStats *scanStats=nullptr);
     bool loadNext();
     void saveNameCache();
     HomebrewNameCacheStats homebrewNameCacheStats() const {

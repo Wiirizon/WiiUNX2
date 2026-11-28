@@ -1,5 +1,22 @@
 # WiiUNX2 changelog
 
+## 0.8.1 - Tester hotfix
+
+- Restore the fixed, bounded 8192-entry allocation for the one-shot MCP AUTO
+  disc diagnostic. A console log showed the diagnostic reporting more entries
+  than the separate title count used to size its previous allocation. This
+  addresses a potential buffer-sizing hazard; the reported crash cause is not
+  confirmed.
+- Keep this as a tester prerelease until account switching and the diagnostic
+  are retested on hardware.
+
+### Validation and known limitations
+
+- The Windows Wii U cross-build and focused disc-listing tests passed locally.
+- Linux CI validation is required for this exact version before publication.
+- Account-switch stability, Wii/Wii U disc behavior, homebrew cache
+  invalidation, and updater TLS/SD replacement still need hardware testing.
+
 ## 0.8.0 - Tester release
 
 - Remove the stale-prone persistent homebrew path-list cache. Current builds
@@ -7,8 +24,7 @@
   remains enabled.
 - Add numeric homebrew discovery timing and traversal diagnostics without
   logging app names or paths.
-- Refine the selected-disc icon and bound the one-shot MCP AUTO diagnostic
-  buffer using the reported title count.
+- Refine the selected-disc icon and add a one-shot MCP AUTO diagnostic.
 - Clarify update-network privacy, local data handling, project status and
   bundled-asset provenance.
 

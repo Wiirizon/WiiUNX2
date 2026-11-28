@@ -1,4 +1,17 @@
-# v0.8.0 tester release verification — 2026-11-28
+# v0.8.1 tester hotfix verification — 2026-11-28
+
+The reported console log ends immediately after account switching completed;
+it contains no fatal diagnostic, so the crash cause is not proven. Just before
+the account-switch record, the MCP AUTO diagnostic reported 313 results after
+using `MCP_TitleCount` to size its buffer. The v0.8.1 hotfix restores the
+previous fixed, bounded 8192-entry buffer to avoid relying on that count for
+the broader AUTO query.
+
+The local Windows devkitPro cross-build and focused disc-listing tests passed.
+This fix still needs console testing. Linux CI must pass on the exact release
+commit before the tester prerelease is tagged.
+
+## v0.8.0 tester release verification — 2026-11-28
 
 The local Windows devkitPro cross-build succeeded with `launcher/Build.ps1`.
 It emitted pre-existing `libgui` overloaded-virtual warnings but no build
@@ -7,7 +20,7 @@ cases were skipped on Windows. Version wiring passed all three tests.
 
 The full Windows host suite did not complete: Application Control blocked a
 generated test executable after earlier tests had passed. Do not treat this as
-a full host-suite pass. This exact v0.8.0 binary has not been tested on Wii U
+a full host-suite pass. This v0.8.0 binary has not been tested on Wii U
 hardware; the open disc, cache-invalidation and updater hardware checks remain
 documented in `CHANGELOG.md`.
 

@@ -6,7 +6,7 @@ row, touch navigation, search, sorting, user selection, disc discovery and
 homebrew launching. It is not a registered nonprofit organization, and is not
 affiliated with, endorsed by or sponsored by Nintendo.
 
-The v0.8.0 tester build bundles no Nintendo-provided firmware, game files,
+The v0.8.1 tester build bundles no Nintendo-provided firmware, game files,
 console system files, official game artwork or recorded Nintendo audio. Its
 interface graphics are project-created or attributed upstream (see
 [THIRD-PARTY.md](launcher/THIRD-PARTY.md)); some depict Wii U interface

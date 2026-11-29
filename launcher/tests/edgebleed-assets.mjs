@@ -8,7 +8,8 @@ import {spawnSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const [filter,workDir]=process.argv.slice(2);
 assert.ok(filter&&workDir,'usage: edgebleed-assets.mjs <edgebleed-filter executable> <work directory>');
-const assets=['nxAccountCard.png','nxAccountFocus.png','nxProfileBacking.png','nxKeyCard.png','nxKeyFocus.png'];
+const assets=['nxAccountCard.png','nxAccountFocus.png','nxProfileBacking.png','nxKeyCard.png','nxKeyFocus.png',
+  ...Array.from({length:8},(_,frame)=>`nxKeyFocus${frame}.png`)];
 
 function paeth(a,b,c) {
   const p=a+b-c, pa=Math.abs(p-a), pb=Math.abs(p-b), pc=Math.abs(p-c);
@@ -107,6 +108,7 @@ function assertBleedRule(before,after,width,height) {
 }
 
 let changed=0;
+const keyFocusPhaseColors=[];
 for(let frame=0;frame<8;frame++) {
   const name=`nxTileFocus${frame}.png`;
   const {width,height,rgba}=decodeRgba(path.join(root,'launcher/data/images',name));
@@ -128,6 +130,15 @@ for(let frame=0;frame<8;frame++) {
 }
 for(const name of assets) {
   const {width,height,rgba}=decodeRgba(path.join(root,'launcher/data/images',name));
+  if(/^nxKeyFocus\d\.png$/.test(name)) {
+    assert.deepEqual([width,height],[90,60],`${name}: keyboard focus must retain native key dimensions`);
+    const rowCoverage=y=>Array.from({length:width},(_,x)=>rgba[(y*width+x)*4+3]).filter(alpha=>alpha>0).length;
+    const columnCoverage=x=>Array.from({length:height},(_,y)=>rgba[(y*width+x)*4+3]).filter(alpha=>alpha>0).length;
+    assert.ok(rowCoverage(2)>60,`${name}: top outline is too thin or missing`);
+    assert.ok(rowCoverage(57)>60,`${name}: bottom outline is too thin or missing`);
+    assert.ok(columnCoverage(2)>30,`${name}: left outline is too thin or missing`);
+    assert.ok(columnCoverage(87)>30,`${name}: right outline is too thin or missing`);
+  }
   if(name==='nxProfileBacking.png') {
     assert.deepEqual([width,height],[64,64]);
     assert.deepEqual([...rgba.subarray((32*width+32)*4,(32*width+32)*4+4)],[255,255,255,255]);
@@ -151,6 +162,12 @@ for(const name of assets) {
   assert.equal(after.opaque,0,`${name}: alpha-0 texels darker than an opaque neighbour`);
   assert.equal(after.visible,0,`${name}: alpha-0 texels darker than a visible neighbour`);
   for(let i=0;i<rgba.length;i+=4) if(rgba[i+3]===0&&rgba.compare(bled,i,i+3,i,i+3)!==0) changed++;
+  if(/^nxKeyFocus\d\.png$/.test(name)) {
+    const phaseColor=rgba.subarray((2*width+45)*4,(2*width+45)*4+3).toString('hex');
+    assert.ok(phaseColor,`${name}: missing animated gradient color`);
+    keyFocusPhaseColors.push(phaseColor);
+  }
   console.log(`PASS ${name} ${width}x${height}: darker than opaque neighbour ${before.opaque} -> ${after.opaque}; darker than visible neighbour ${before.visible} -> ${after.visible}`);
 }
+assert.ok(new Set(keyFocusPhaseColors).size>1,'keyboard focus gradient frames must animate their colors');
 console.log(`Edge bleed on shipped PNGs: ${changed} transparent texels had RGB rewritten; alpha and visible texels verified unchanged.`);

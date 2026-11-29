@@ -117,7 +117,7 @@ jobs:
         cat > .test-output/release-validation.txt << EOF
         Wii U cross-compilation and RPX generation passed in GitHub Actions.
         Host regression, release-package, version-wiring, source and history checks passed in the required host-validation job.
-        This is a tester prerelease. This CI run did not test the binary on Wii U hardware.
+        This CI run did not test the binary on Wii U hardware; see the release notes for maintainer-reported hardware validation.
         men.rpx SHA-256: $RPX_SHA
         EOF
         node launcher/tools/Package-Release.mjs \

@@ -111,30 +111,29 @@ function RoundedPath($x,$y,$w,$h,$r) {
     $p.AddArc(($x+$w-$d),($y+$h-$d),$d,$d,0,90);$p.AddArc($x,($y+$h-$d),$d,$d,90,90)
     $p.CloseFigure();return $p
 }
-function SelectionGradientAsset($name,$phase) {
-    $size=288
+function SelectionGradientAsset($name,$phase,$width=288,$height=288,$radius=20,$lineWidth=4,$inset=5) {
     $scale=3
-    $bmp=[Drawing.Bitmap]::new(($size*$scale),($size*$scale))
+    $bmp=[Drawing.Bitmap]::new(($width*$scale),($height*$scale))
     $g=[Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $g.Clear([Drawing.Color]::Transparent)
     $g.ScaleTransform($scale,$scale)
-    $path=RoundedPath 5 5 278 278 20
-    $pen=Pen '#FFFFFF' 4
+    $path=RoundedPath $inset $inset ($width-2*$inset) ($height-2*$inset) $radius
+    $pen=Pen '#FFFFFF' $lineWidth
     $g.DrawPath($pen,$path)
     $pen.Dispose();$path.Dispose();$g.Dispose()
 
-    $small=[Drawing.Bitmap]::new($size,$size)
+    $small=[Drawing.Bitmap]::new($width,$height)
     $down=[Drawing.Graphics]::FromImage($small)
     $down.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $down.DrawImage($bmp,0,0,$size,$size)
+    $down.DrawImage($bmp,0,0,$width,$height)
     $down.Dispose();$bmp.Dispose()
 
     $stops=@(@(89,211,232),@(153,128,240),@(245,153,194),@(89,211,232))
-    $center=$size/2.0
-    for($y=0;$y -lt $size;$y++) {
-        for($x=0;$x -lt $size;$x++) {
-            $angle=[Math]::Atan2(($y-$center),($x-$center))
+    $centerX=$width/2.0;$centerY=$height/2.0
+    for($y=0;$y -lt $height;$y++) {
+        for($x=0;$x -lt $width;$x++) {
+            $angle=[Math]::Atan2(($y-$centerY)/$height,($x-$centerX)/$width)
             $segment=((($angle/(2*[Math]::PI))+1)%1)*8-$phase
             $position=($segment/8)-[Math]::Floor($segment/8)
             $position*=3
@@ -159,6 +158,7 @@ Asset 'nxTileMask.png' 256 {
 }
 for($segment=0;$segment -lt 8;$segment++) {
     SelectionGradientAsset ("nxTileFocus"+$segment+".png") $segment
+    SelectionGradientAsset ("nxKeyFocus"+$segment+".png") $segment 90 60 14 3 2
 }
 Asset 'nxTileShadow.png' 280 {
     param($g)

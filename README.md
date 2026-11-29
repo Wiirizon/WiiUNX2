@@ -6,7 +6,7 @@ row, touch navigation, search, sorting, user selection, disc discovery and
 homebrew launching. It is not a registered nonprofit organization, and is not
 affiliated with, endorsed by or sponsored by Nintendo.
 
-The v0.8.2 tester build bundles no Nintendo-provided firmware, game files,
+The v0.8.3 release bundles no Nintendo-provided firmware, game files,
 console system files, official game artwork or recorded Nintendo audio. Its
 interface graphics are project-created or attributed upstream (see
 [THIRD-PARTY.md](launcher/THIRD-PARTY.md)); some depict Wii U interface
@@ -128,8 +128,9 @@ running theme path (API v2+), the updater fails safely and asks for a manual
 update rather than guessing. It does not update the StyleMiiU `.wps` plugin or
 change other plugins, modules, settings, or caches.
 
-A GitHub tester prerelease is not returned by the stable `releases/latest`
-endpoint and is not offered by this updater; testers must download it manually.
+GitHub tester prereleases are not returned by the stable `releases/latest`
+endpoint and are not offered by this updater; testers must download them
+manually.
 
 GitHub releases are not cryptographically signed. HTTPS and matching hashes
 provide transport integrity, not independent publisher authentication. The

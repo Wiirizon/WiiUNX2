@@ -200,9 +200,10 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
     network=asset("nxNetwork.png");discIcon=asset("nxDisc.png");
     tileBlank=asset("nxTileBlank.png");tileShadow=asset("nxTileShadow.png");dockSurface=asset("nxDock.png");
     for(unsigned i=0;i<8;++i) tileFocusFrames.push_back(asset(("nxTileFocus"+std::to_string(i)+".png").c_str()));
+    for(unsigned i=0;i<8;++i) keyFocusFrames.push_back(asset(("nxKeyFocus"+std::to_string(i)+".png").c_str()));
     modalPanel=asset("nxModalPanel.png");accountPanel=asset("nxAccountPanel.png");
     accountCard=asset("nxAccountCard.png");
-    searchPanel=asset("nxSearchPanel.png");keyCard=asset("nxKeyCard.png");keyFocus=asset("nxKeyFocus.png");
+    searchPanel=asset("nxSearchPanel.png");keyCard=asset("nxKeyCard.png");
     const char *badges[]={"nxButtonY.png","nxButtonMinus.png","nxButtonPlus.png","nxButtonA.png"};
     const char *captions[]={"Search","Sort","Options","OK"};
     for(int i=0;i<4;++i) {
@@ -219,7 +220,9 @@ MainWindow::MainWindow(int32_t w, int32_t h, MenuMusic *sound)
     addPrompt(modalPrompts,"nxButtonB.png","Back");addPrompt(modalPrompts,"nxButtonA.png","OK");
     addPrompt(optionsPrompts,"nxButtonB.png","Back");
     addPrompt(optionsPrompts,"nxButtonA.png","Check updates");
-    addPrompt(optionsPrompts,"nxButtonX.png","Toggle splash");
+    addPrompt(optionsPrompts,"nxButtonX.png","Launch: System Splash");
+    optionsPrompts[2].caption->setText((std::string("Launch: ")+
+                                        nx::launchPresentationLabel(launchPresentation)).c_str());
     addPrompt(searchPrompts,"nxButtonDpad.png","Choose key");addPrompt(searchPrompts,"nxButtonX.png","Erase");
     addPrompt(searchPrompts,"nxButtonPlus.png","Done");addPrompt(searchPrompts,"nxButtonB.png","Back");addPrompt(searchPrompts,"nxButtonA.png","Type");
     addPrompt(accountPrompts,"nxButtonL.png","Previous users");addPrompt(accountPrompts,"nxButtonR.png","Next users");
@@ -248,8 +251,8 @@ MainWindow::~MainWindow() {
     gameList.titleAdded.disconnect(this);
     gameList.titleUpdated.disconnect(this);
     gameList.titleListChanged.disconnect(this);
-    tiles.clear(); dock.clear();tileFocusFrames.clear();prompts.clear();modalPrompts.clear();optionsPrompts.clear();searchPrompts.clear();accountPrompts.clear(); profile.reset(); profileBacking.reset(); ring.reset(); network.reset();discIcon.reset();tileBlank.reset();tileShadow.reset();dockSurface.reset();
-    modalPanel.reset();accountPanel.reset();accountCard.reset();searchPanel.reset();keyCard.reset();keyFocus.reset();
+    tiles.clear(); dock.clear();tileFocusFrames.clear();keyFocusFrames.clear();prompts.clear();modalPrompts.clear();optionsPrompts.clear();searchPrompts.clear();accountPrompts.clear(); profile.reset(); profileBacking.reset(); ring.reset(); network.reset();discIcon.reset();tileBlank.reset();tileShadow.reset();dockSurface.reset();
+    modalPanel.reset();accountPanel.reset();accountCard.reset();searchPanel.reset();keyCard.reset();
     for(auto *data:assetData) Resources::RemoveImageData(data);
     if(acReady) ACFinalize();
 }
@@ -278,6 +281,24 @@ void MainWindow::titleChanged(gameInfo *info) {
 }
 void MainWindow::drawImage(GuiImage &image,CVideo *v,float x,float y) {
     image.setPosition(x-width/2.f,height/2.f-y); image.draw(v);
+}
+void MainWindow::drawSelectionGradient(std::vector<std::unique_ptr<GuiImage>> &frames,CVideo *v,float x,float y,float scaleX,float scaleY) {
+    const float phase=nx::selectionGradientPhase(frame);
+    const size_t current=size_t(phase);
+    const size_t next=(current+1)%frames.size();
+    const float blend=phase-float(current);
+    auto drawFrame=[&](size_t index,float alpha) {
+        auto &focus=*frames[index];
+        focus.setScaleX(scaleX);
+        focus.setScaleY(scaleY);
+        focus.setAlpha(alpha);
+        drawImage(focus,v,x,y);
+        focus.setAlpha(1.f);
+        focus.setScaleX(1.f);
+        focus.setScaleY(1.f);
+    };
+    drawFrame(current,1.f);
+    if(blend>0.f) drawFrame(next,blend);
 }
 void MainWindow::drawText(GuiText &text,CVideo *v,float x,float y) {
     text.setPosition(x-width/2.f,height/2.f-y); text.draw(v);
@@ -497,22 +518,7 @@ void MainWindow::draw(CVideo *v) {
         if(x < nx::cullLeft || x > nx::cullRight) continue;
         drawImage(*tileShadow,v,x,330);
         if(i==selected && focusRow==0 && !visible.empty()) {
-            const float phase=nx::selectionGradientPhase(frame);
-            const size_t current=size_t(phase);
-            const size_t next=(current+1)%tileFocusFrames.size();
-            const float blend=phase-float(current);
-            constexpr float focusFrameScale=280.f/288.f;
-            tileFocusFrames[current]->setScale(focusFrameScale);
-            tileFocusFrames[current]->setAlpha(1.f);
-            drawImage(*tileFocusFrames[current],v,x,330);
-            tileFocusFrames[current]->setScale(1.f);
-            if(blend>0.f) {
-                tileFocusFrames[next]->setScale(focusFrameScale);
-                tileFocusFrames[next]->setAlpha(blend);
-                drawImage(*tileFocusFrames[next],v,x,330);
-                tileFocusFrames[next]->setAlpha(1.f);
-                tileFocusFrames[next]->setScale(1.f);
-            }
+            drawSelectionGradient(tileFocusFrames,v,x,330,280.f/288.f,280.f/288.f);
         }
         if(i<visible.size() && tiles[visible[i]].image) drawImage(*tiles[visible[i]].image,v,x,330);
         else drawImage(*tileBlank,v,x,330);
@@ -577,6 +583,8 @@ void MainWindow::draw(CVideo *v) {
     }
 }
 void MainWindow::showMessage(const std::string &text,bool power) {
+    message.setMaxWidth(840,GuiText::WRAP);
+    message.setLinesToDraw(10);
     message.setFontSize(26);message.setText(text.c_str()); modal=true; powerConfirm=power;
     optionsOpen=false;
     modalAction=ModalAction::None;
@@ -585,12 +593,16 @@ void MainWindow::showMessage(const std::string &text,bool power) {
     modalPrompts[1].caption->setText(power?"Power off":"OK");
 }
 void MainWindow::showActionMessage(const std::string &text,const char *action,ModalAction next) {
+    message.setMaxWidth(840,GuiText::WRAP);
+    message.setLinesToDraw(10);
     message.setFontSize(26);message.setText(text.c_str());modal=true;powerConfirm=false;modalAction=next;
     optionsOpen=false;
     requestSound(MenuSound::Click);
     modalPrompts[0].caption->setText("Back");modalPrompts[1].caption->setText(action);
 }
 void MainWindow::showUpdateProgress(const std::string &text) {
+    message.setMaxWidth(840,GuiText::WRAP);
+    message.setLinesToDraw(10);
     message.setFontSize(26);message.setText(text.c_str());modal=true;powerConfirm=false;modalAction=ModalAction::None;
     optionsOpen=false;
     requestSound(MenuSound::Click);
@@ -1037,25 +1049,7 @@ void MainWindow::drawAccounts(CVideo *v) {
     for(int i=first;i<std::min(first+6,int(accounts.size()));++i) {
         auto &account=accounts[i];float x=230+(i-first)*164;
         if(i==accountIndex) {
-            const float phase=nx::selectionGradientPhase(frame);
-            const size_t current=size_t(phase);
-            const size_t next=(current+1)%tileFocusFrames.size();
-            const float blend=phase-float(current);
-            tileFocusFrames[current]->setScaleX(156.f/288.f);
-            tileFocusFrames[current]->setScaleY(172.f/288.f);
-            tileFocusFrames[current]->setAlpha(1.f);
-            drawImage(*tileFocusFrames[current],v,x,360);
-            tileFocusFrames[current]->setScaleX(1.f);
-            tileFocusFrames[current]->setScaleY(1.f);
-            if(blend>0.f) {
-                tileFocusFrames[next]->setScaleX(156.f/288.f);
-                tileFocusFrames[next]->setScaleY(172.f/288.f);
-                tileFocusFrames[next]->setAlpha(blend);
-                drawImage(*tileFocusFrames[next],v,x,360);
-                tileFocusFrames[next]->setAlpha(1.f);
-                tileFocusFrames[next]->setScaleX(1.f);
-                tileFocusFrames[next]->setScaleY(1.f);
-            }
+            drawSelectionGradient(tileFocusFrames,v,x,360,156.f/288.f,172.f/288.f);
         }
         drawImage(*accountCard,v,x,360);
         if(account.image) {
@@ -1130,7 +1124,7 @@ void MainWindow::drawSearch(CVideo *v) {
     drawText(searchHeading,v,640,160);drawText(searchQuery,v,640,238);
     for(int i=0;i<40;++i) {
         float x=222+(i%10)*92,y=327+(i/10)*64;
-        if(i==keyboardIndex) drawImage(*keyFocus,v,x,y);
+        if(i==keyboardIndex) drawSelectionGradient(keyFocusFrames,v,x,y,1.f,1.f);
         drawImage(*keyCard,v,x,y);drawText(*keyLabels[i],v,x,y);
     }
     drawPrompts(v,searchPrompts,1120,584);
@@ -1148,13 +1142,16 @@ void MainWindow::showOptions() {
 
 void MainWindow::showGlobalOptions() {
     showActionMessage("WiiUNX2 "+std::string(WIIUNX2_VERSION)+
-                      "\nLaunch: "+nx::launchPresentationLabel(launchPresentation)+
-                      "\nSystem Splash is system-managed; Direct skips it."
-                      "\nInstalled Wii U titles only.\n"
-                      "CONTROLS: Move: D-pad/stick | Select: A | Back: B\n"
-                      "Skip 4: L/R | Accounts: X | Search: Y\n"
-                      "Sort: - | Options: + | Touch: select, tap to open",
+                      "\n\nCONTROLS\n"
+                      "Move: D-pad / left stick\n"
+                      "Select / open: A    Back: B\n"
+                      "Skip 4 titles: L / R\n"
+                      "Accounts: X    Search: Y\n"
+                      "Sort: -    Options: +\n"
+                      "Touch: Select once; tap again to open",
                       "Check updates",ModalAction::CheckUpdate);
+    message.setMaxWidth(950,GuiText::WRAP);
+    message.setLinesToDraw(14);
     optionsOpen=true;
     message.setFontSize(20);
 }
@@ -1168,7 +1165,9 @@ void MainWindow::toggleLaunchPresentation() {
         return;
     }
     launchPresentation=next;
-    showGlobalOptions();
+    optionsPrompts[2].caption->setText((std::string("Launch: ")+
+                                        nx::launchPresentationLabel(launchPresentation)).c_str());
+    requestSound(MenuSound::Click);
 }
 
 void MainWindow::drawFooter(CVideo *v) {drawPrompts(v,prompts,1224,674);}

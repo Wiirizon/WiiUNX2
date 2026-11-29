@@ -1,9 +1,18 @@
 # WiiUNX2 changelog
 
-## Unreleased
+## 0.8.3 - Stable release
 
-- Capitalize the launch option as **System Splash** and compact the Options
-  help text so the full control list fits within the modal's line limit.
+- Keep the active launch mode visible on the X prompt while leaving the
+  versioned Options panel focused on controls. Give keyboard keys dedicated
+  animated gradient frames so the focus border keeps its full thickness.
+
+### Validation and known limitations
+
+- The Windows Wii U cross-build and focused UI/asset checks passed locally.
+- Hardware testing was completed by the project maintainer on a Wii U.
+- The supplied debug log ends with a normal menu shutdown. It also reports no
+  ODD titles and an MCP AUTO diagnostic failure (`-263173`); disc detection
+  should be retested with a disc inserted if this was unexpected.
 
 ## 0.8.2-test.1 - Tester prerelease
 

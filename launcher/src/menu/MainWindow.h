@@ -87,6 +87,7 @@ private:
     void move(int delta);
     void showMessage(const std::string &message, bool power = false);
     void drawImage(GuiImage &image, CVideo *v, float x, float y);
+    void drawSelectionGradient(std::vector<std::unique_ptr<GuiImage>> &frames,CVideo *v,float x,float y,float scaleX,float scaleY);
     void drawText(GuiText &text, CVideo *v, float x, float y);
     void rebuildView();
     void searchKey(int key);
@@ -132,8 +133,8 @@ private:
     std::vector<GuiImageData *> assetData;
     std::vector<std::unique_ptr<GuiImage>> dock;
     std::unique_ptr<GuiImage> profile, profileBacking, ring, network, discIcon, tileBlank, tileShadow, dockSurface;
-    std::vector<std::unique_ptr<GuiImage>> tileFocusFrames;
-    std::unique_ptr<GuiImage> modalPanel, accountPanel, accountCard, searchPanel, keyCard, keyFocus;
+    std::vector<std::unique_ptr<GuiImage>> tileFocusFrames,keyFocusFrames;
+    std::unique_ptr<GuiImage> modalPanel, accountPanel, accountCard, searchPanel, keyCard;
     struct FooterPrompt {
         std::unique_ptr<GuiImage> badge;
         std::unique_ptr<GuiText> caption;

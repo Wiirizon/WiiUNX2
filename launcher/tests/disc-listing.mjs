@@ -58,6 +58,13 @@ test('installed game launch selects presentation without changing other launch p
   assert.match(source,/_SYSLaunchTitleByPathFromLauncher\(disc\.path,0\)/);
   assert.match(source,/Toggle splash/);
   assert.match(source,/System Splash is system-managed; Direct skips it/);
-  assert.match(source,/Move: D-pad\/stick \| Select: A \| Back: B/);
+  const options=source.split('void MainWindow::showGlobalOptions() {')[1]?.split('\nvoid MainWindow::toggleLaunchPresentation()')[0];
+  assert.ok(options);
+  assert.match(options,/\\nInstalled Wii U titles only\.\\n/);
+  const optionText=options.split('"Check updates"')[0];
+  assert.ok((optionText.match(/\\n/g)||[]).length<=6);
+  const toggle=source.split('void MainWindow::toggleLaunchPresentation() {')[1]?.split('\nvoid MainWindow::drawFooter')[0];
+  assert.ok(toggle);
+  assert.match(toggle,/showGlobalOptions\(\);/);
   assert.match(source,/showOptions\(\)/);
 });

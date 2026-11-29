@@ -1142,18 +1142,21 @@ void MainWindow::showOptions() {
         char id[32];snprintf(id,sizeof(id),"%016llX",(unsigned long long)selectedTile().id);
         showMessage(selectedTile().name+"\n\nTitle ID: "+id+"\n"+selectedTile().path);
     } else {
-        showActionMessage("WiiUNX2 "+std::string(WIIUNX2_VERSION)+
-                          "\n\nLaunch: "+nx::launchPresentationLabel(launchPresentation)+
-                          "\nSystem Splash is system-managed; Direct skips it.\n"
-                          "Installed Wii U titles only.\n\n"
-                          "CONTROLS\n"
-                          "Move: D-pad/stick | Select: A | Back: B\n"
-                          "Skip 4: L/R | Accounts: X | Search: Y\n"
-                          "Sort: - | Options: + | Touch: select once, again to open",
-                          "Check updates",ModalAction::CheckUpdate);
-        optionsOpen=true;
-        message.setFontSize(20);
+        showGlobalOptions();
     }
+}
+
+void MainWindow::showGlobalOptions() {
+    showActionMessage("WiiUNX2 "+std::string(WIIUNX2_VERSION)+
+                      "\nLaunch: "+nx::launchPresentationLabel(launchPresentation)+
+                      "\nSystem Splash is system-managed; Direct skips it."
+                      "\nInstalled Wii U titles only.\n"
+                      "CONTROLS: Move: D-pad/stick | Select: A | Back: B\n"
+                      "Skip 4: L/R | Accounts: X | Search: Y\n"
+                      "Sort: - | Options: + | Touch: select, tap to open",
+                      "Check updates",ModalAction::CheckUpdate);
+    optionsOpen=true;
+    message.setFontSize(20);
 }
 
 void MainWindow::toggleLaunchPresentation() {
@@ -1165,8 +1168,7 @@ void MainWindow::toggleLaunchPresentation() {
         return;
     }
     launchPresentation=next;
-    requestSound(MenuSound::Click);
-    showOptions();
+    showGlobalOptions();
 }
 
 void MainWindow::drawFooter(CVideo *v) {drawPrompts(v,prompts,1224,674);}

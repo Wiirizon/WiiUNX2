@@ -65,6 +65,7 @@ private:
     void confirmModal();
     void footerAction(size_t action);
     void showOptions();
+    void showGlobalOptions();
     void toggleLaunchPresentation();
     void showActionMessage(const std::string &text,const char *action,ModalAction modalAction);
     void showUpdateProgress(const std::string &text);
